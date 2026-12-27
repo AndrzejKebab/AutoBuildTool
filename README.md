@@ -127,6 +127,8 @@ Example:
 * Server build is optional and fully toggleable
 * No `BuildOptions` are applied — compression and other options come from the Build Profile itself
 * A build aborts (and the version is **not** bumped) if no profiles are enabled
+* The bumped `Major.Minor.Patch` stays in Player Settings when at least one profile builds; when none does, the old version comes back
+* The build number comes from a shared counter and is not kept in Player Settings
 * Each profile builds in isolation; one failure does not abort the remaining profiles
 
 ---
