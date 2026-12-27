@@ -142,6 +142,15 @@ namespace AutoBuildTool.Editor.Build
 			          $"(build number {number}, from the shared counter)");
 		}
 
+		// Needs the project-wide settings active: with a profile active this could write to that profile's override.
+		private static void SettleVersion(bool anyBuildSucceeded)
+		{
+			PlayerSettings.bundleVersion = anyBuildSucceeded
+				                               ? BuildNumber.TrackedVersion(OriginalVersion, LastSemver)
+				                               : OriginalVersion;
+			AssetDatabase.SaveAssets();
+		}
+
 		#endregion
 
 		#region Menu Items
@@ -253,6 +262,9 @@ namespace AutoBuildTool.Editor.Build
 			}
 			finally
 			{
+				BuildProfile.SetActiveBuildProfile(null);
+				SettleVersion(succeeded > 0);
+
 				// Re-resolved for the same reason as the build targets: the original active profile
 				// can go stale across the batch too, and restoring a fake-null reference is a no-op.
 				BuildProfile.SetActiveBuildProfile(originalHandle?.Resolve());
@@ -350,9 +362,7 @@ namespace AutoBuildTool.Editor.Build
 
 			BuildReport report;
 
-			// The version is put back whatever the build does. PlayerSettings is a serialized asset: the
-			// assignment marks it and the Editor saves it on exit, so a failed or throwing build that skipped
-			// this would write the number into the tracked file - the drift this replaces.
+			// Put back whatever the build does, so the number never reaches the tracked file. SettleVersion keeps the bump.
 			try
 			{
 				report = BuildPipeline.BuildPlayer(buildOptions);
@@ -369,11 +379,6 @@ namespace AutoBuildTool.Editor.Build
 			}
 
 			Debug.Log($"Build succeeded: {buildPath}");
-
-			// The version is put back now that the player has taken it. PlayerSettings is a serialized asset:
-			// the assignment marks it and the Editor saves it on exit, so leaving it would write the number into
-			// the tracked file - the drift this replaces.
-			PlayerSettings.bundleVersion = OriginalVersion;
 
 			BuildNumber.WriteInfo(isFolderBuild ? buildPath : Path.GetDirectoryName(buildPath),
 			                      LastBuildNumber, LastSemver, Debug.Log);
